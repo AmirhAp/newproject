@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION="0.1.0"
+
+case "${1:-}" in
+  -h|--help)
+    echo "Usage: newproject <project-name> [mode]"
+    echo ""
+    echo "Modes:"
+    echo "  full      Create backend + frontend + docs + git + cursor setup"
+    echo "  backend   Create backend + docs + git + cursor setup"
+    echo "  frontend  Create frontend + docs + git + cursor setup"
+    echo ""
+    echo "Options:"
+    echo "  -h, --help      Show help"
+    echo "  -v, --version   Show version"
+    echo ""
+    echo "Environment:"
+    echo "  NEWPROJECT_BASE_DIR   Override base projects directory"
+    echo ""
+    echo "Examples:"
+    echo "  newproject my-app"
+    echo "  newproject my-api backend"
+    echo "  NEWPROJECT_BASE_DIR=\"\$HOME/Code\" newproject my-app"
+    exit 0
+    ;;
+  -v|--version)
+    echo "newproject $VERSION"
+    exit 0
+    ;;
+esac
+
+
+PROJECT_NAME="${1:-}"
+MODE="${2:-full}"
+
+if [ -z "$PROJECT_NAME" ]; then
+  echo "Usage: newproject <project-name> [mode]"
+  echo "Modes: full | backend | frontend"
+  exit 1
+fi
+
+case "$MODE" in
+  full|backend|frontend) ;;
+  *)
+    echo "Invalid mode: $MODE" 
+    echo "Valid modes: full | backend | frontend"
+    exit 1
+    ;;
+esac
+
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+source "$ROOT_DIR/scripts/utils.sh"
+source "$ROOT_DIR/scripts/dependencies.sh"
+
+
+BASE_PROJECTS_DIR="${NEWPROJECT_BASE_DIR:-$HOME/Desktop/Projects}"
+PROJECT_PATH="$BASE_PROJECTS_DIR/$PROJECT_NAME"
+
+log "Creating project at: $PROJECT_PATH" "BOOTSTRAP"
+
+mkdir -p "$PROJECT_PATH"
+echo "---------------"
+
+case "$MODE" in
+  full)
+    "$ROOT_DIR/scripts/backend.sh" "$PROJECT_PATH"
+    "$ROOT_DIR/scripts/frontend.sh" "$PROJECT_PATH"
+    ;;
+  backend)
+    "$ROOT_DIR/scripts/backend.sh" "$PROJECT_PATH"
+    ;;
+  frontend)
+    "$ROOT_DIR/scripts/frontend.sh" "$PROJECT_PATH"
+    ;;
+esac
+
+"$ROOT_DIR/scripts/docs.sh" "$PROJECT_PATH"
+"$ROOT_DIR/scripts/git.sh" "$PROJECT_PATH"
+"$ROOT_DIR/scripts/cursor.sh" "$PROJECT_PATH"
+
+cd "$PROJECT_PATH"
+
+ensure_file ".env"
+ensure_file ".env.example"
+ensure_file "README.md"
+
+log "Project ready at $PROJECT_PATH" "BOOTSTRAP"
+
+show_tree_or_warn "$PROJECT_PATH"
